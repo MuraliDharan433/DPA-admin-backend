@@ -289,6 +289,7 @@ router.delete(
     const enquiry = await EnquiryModel.findById(req.params.id);
     if (!enquiry) throw ApiError.notFound('Enquiry not found');
     await EnquiryModel.deleteOne({ _id: req.params.id });
+    await FollowUpModel.deleteMany({ enquiry: req.params.id });   // do not leave orphaned follow-ups behind
     return ok(res, 'Enquiry deleted successfully', null);
   }),
 );
@@ -337,12 +338,9 @@ followUpRouter.get(
 
     const filter: Record<string, unknown> = {};
 
-    // Restrict to follow-ups on enquiries this user can see (no-op for Owner/Admin).
-    const scopeFilter = buildScopeFilter(req.user!);
-    if (Object.keys(scopeFilter).length > 0) {
-      const visible = await EnquiryModel.find(scopeFilter).select('_id').lean();
-      filter.enquiry = { $in: visible.map((e) => e._id) };
-    }
+    // Only follow-ups of enquiries that still exist and that this user can see (follow-ups left behind by deleted enquiries are hidden).
+    const visible = await EnquiryModel.find(buildScopeFilter(req.user!)).select('_id').lean();
+    filter.enquiry = { $in: visible.map((e) => e._id) };
 
     if (query.status) filter.status = query.status;
 

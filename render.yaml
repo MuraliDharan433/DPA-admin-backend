@@ -51,6 +51,9 @@ services:
         sync: false
       - key: SEED_OWNER_PASSWORD
         sync: false
+      # Set to true for one deploy to overwrite the Owner's password, then back to false.
+      - key: RESET_PASSWORD
+        value: "false"
 
       # --- resume storage ---
       # 'local' writes to the container filesystem, which Render's free plan wipes on every

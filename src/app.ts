@@ -12,6 +12,10 @@ import routes from './routes';
 export function createApp(): Express {
   const app = express();
 
+  // Render/Vercel sit behind a reverse proxy. Without this every visitor appears to come from the
+  // proxy's IP, so the rate limiter would share one 100/min bucket across all users.
+  if (env.nodeEnv === 'production') app.set('trust proxy', 1);
+
   app.use(helmet());
 
   const allowedOrigins = [env.cors.frontendUrl, ...env.cors.publicWebsiteUrls].filter(Boolean);

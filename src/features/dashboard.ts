@@ -63,7 +63,7 @@ async function getStats(user: AuthenticatedUser) {
     can(user, PERMISSIONS.PLACEMENTS_VIEW) ? StudentModel.countDocuments({ placementStatus: PlacementStatus.LOOKING_FOR_JOB }) : null,
     can(user, PERMISSIONS.PLACEMENTS_VIEW) ? StudentModel.countDocuments({ placementStatus: PlacementStatus.PLACED }) : null,
     enquiriesVisible ? EnquiryModel.countDocuments({ status: EnquiryStatus.NEW }) : null,
-    enquiriesVisible ? FollowUpModel.countDocuments({ status: FollowUpStatus.PENDING }) : null,
+    enquiriesVisible ? EnquiryModel.distinct('_id').then((ids) => FollowUpModel.countDocuments({ status: FollowUpStatus.PENDING, enquiry: { $in: ids } })) : null,
   ]);
 
   return {

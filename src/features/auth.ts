@@ -34,6 +34,7 @@ import {
   clearPasswordResetToken,
 } from './user';
 import { writeAuditLog } from './auditLog';
+import toolsAuthRouter from './toolsAuth';
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const REFRESH_COOKIE_NAME = 'refreshToken';
@@ -64,7 +65,7 @@ function setRefreshCookie(res: Response, token: string, maxAgeMs: number) {
   res.cookie(REFRESH_COOKIE_NAME, token, {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     maxAge: maxAgeMs,
     path: '/',
   });
@@ -275,5 +276,8 @@ router.get(
     return ok(res, 'Current user fetched', await getUserOrFail(req.user!.userId));
   }),
 );
+
+// DPA Tools app: its own login/refresh/logout, with its own refresh token (see toolsAuth.ts)
+router.use('/tools', toolsAuthRouter);
 
 export default router;

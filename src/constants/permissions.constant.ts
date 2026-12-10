@@ -51,6 +51,14 @@ export const PERMISSIONS = {
 
   SETTINGS_VIEW: 'settings.view',
   SETTINGS_EDIT: 'settings.edit',
+
+  /** Access to the DPA Tools app (separate app on port 4000). Granted to nobody by default: the Owner decides per user. */
+  TOOLS_RESUME: 'tools.resume',
+  TOOLS_PDF_EDITOR: 'tools.pdf_editor',
+  TOOLS_PDF_TO_WORD: 'tools.pdf_to_word',
+  TOOLS_PDF_PROPERTIES: 'tools.pdf_properties',
+  TOOLS_PDF_MERGE: 'tools.pdf_merge',
+  TOOLS_PDF_TOOLBOX: 'tools.pdf_toolbox',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -152,6 +160,17 @@ export const PERMISSION_GROUPS: Record<
     actions: [
       { key: PERMISSIONS.SETTINGS_VIEW, label: 'View' },
       { key: PERMISSIONS.SETTINGS_EDIT, label: 'Edit' },
+    ],
+  },
+  tools: {
+    label: 'DPA Tools',
+    actions: [
+      { key: PERMISSIONS.TOOLS_RESUME, label: 'AI Resume Builder' },
+      { key: PERMISSIONS.TOOLS_PDF_EDITOR, label: 'PDF Editor' },
+      { key: PERMISSIONS.TOOLS_PDF_TO_WORD, label: 'PDF to Word' },
+      { key: PERMISSIONS.TOOLS_PDF_PROPERTIES, label: 'PDF Properties & Rename' },
+      { key: PERMISSIONS.TOOLS_PDF_MERGE, label: 'PDF Merge & Split' },
+      { key: PERMISSIONS.TOOLS_PDF_TOOLBOX, label: 'PDF Toolbox' },
     ],
   },
 };

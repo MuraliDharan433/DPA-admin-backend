@@ -29,6 +29,7 @@ async function seed() {
       mobile: env.seed.ownerMobile,
       password: env.seed.ownerPassword,
       roleId: ownerRole._id as any,
+      resetPassword: env.seed.resetPassword,
     });
 
     logger.log('Seed complete.');

@@ -59,7 +59,7 @@ export async function getUserOrFail(id: string) {
 
 export function findUserByEmailWithSecrets(email: string) {
   return UserModel.findOne({ email: email.toLowerCase() })
-    .select('+passwordHash +refreshTokenHash')
+    .select('+passwordHash +refreshTokenHash +toolsRefreshTokenHash')
     .populate('role');
 }
 
@@ -112,10 +112,15 @@ export async function setRefreshTokenHash(userId: string, hash: string | null) {
   else await UserModel.updateOne({ _id: userId }, { $set: { refreshTokenHash: hash } });
 }
 
+export async function setToolsRefreshTokenHash(userId: string, hash: string | null) {
+  if (hash === null) await UserModel.updateOne({ _id: userId }, { $unset: { toolsRefreshTokenHash: 1 } });
+  else await UserModel.updateOne({ _id: userId }, { $set: { toolsRefreshTokenHash: hash } });
+}
+
 export async function setUserPassword(userId: string, passwordHash: string) {
   await UserModel.updateOne(
     { _id: userId },
-    { $set: { passwordHash }, $unset: { refreshTokenHash: 1 } },
+    { $set: { passwordHash }, $unset: { refreshTokenHash: 1, toolsRefreshTokenHash: 1 } },
   );
 }
 
@@ -141,9 +146,18 @@ export async function createOwnerIfNotExists(params: {
   mobile: string;
   password: string;
   roleId: Types.ObjectId;
+  resetPassword?: boolean;
 }) {
   const existing = await UserModel.findOne({ email: params.email.toLowerCase() });
-  if (existing) return existing;
+  if (existing) {
+    if (params.resetPassword) {
+      existing.passwordHash = await hashPassword(params.password);
+      existing.failedLoginAttempts = 0;
+      existing.lockUntil = undefined;
+      await existing.save();
+    }
+    return existing;
+  }
 
   return UserModel.create({
     firstName: params.firstName,
@@ -320,6 +334,7 @@ router.post(
 
     user.passwordHash = await hashPassword(temporaryPassword);
     user.refreshTokenHash = undefined;
+    user.toolsRefreshTokenHash = undefined;
     user.failedLoginAttempts = 0;
     user.lockUntil = undefined;
     await user.save();
