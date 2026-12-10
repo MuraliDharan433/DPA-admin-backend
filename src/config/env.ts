@@ -33,6 +33,13 @@ export const env = {
 
   cookieSecret: process.env.COOKIE_SECRET || 'dev_cookie_secret',
 
+  // 'lax' works when the dashboard and API share a registrable domain (admin.example.com +
+  // api.example.com). If the API is on a different site (e.g. *.onrender.com), the browser drops a
+  // 'lax' cookie on cross-site fetches, so the session is lost on reload - use 'none' there.
+  cookieSameSite: (['lax', 'strict', 'none'].includes((process.env.COOKIE_SAMESITE || '').toLowerCase())
+    ? (process.env.COOKIE_SAMESITE as string).toLowerCase()
+    : 'lax') as 'lax' | 'strict' | 'none',
+
   storage: {
     provider: process.env.STORAGE_PROVIDER || 'local',
     localDir: process.env.STORAGE_LOCAL_DIR || 'uploads',
@@ -56,5 +63,8 @@ export const env = {
     ownerEmail: process.env.SEED_OWNER_EMAIL || 'owner@yourinstitute.com',
     ownerPassword: process.env.SEED_OWNER_PASSWORD || 'ChangeMe@12345',
     ownerMobile: process.env.SEED_OWNER_MOBILE || '9999999999',
+    // true => on startup/seed, overwrite the existing Owner's password with SEED_OWNER_PASSWORD.
+    // Default false. Set it back to false after the reset has been applied.
+    resetPassword: (process.env.RESET_PASSWORD || 'false').toLowerCase() === 'true',
   },
 };

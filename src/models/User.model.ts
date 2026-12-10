@@ -15,6 +15,8 @@ export interface IUser extends Document {
   failedLoginAttempts: number;
   lockUntil?: Date;
   refreshTokenHash?: string;
+  /** Separate refresh token for the DPA Tools app, so signing in there does not sign the dashboard out (and vice versa). */
+  toolsRefreshTokenHash?: string;
   passwordResetTokenHash?: string;
   passwordResetExpiresAt?: Date;
   createdBy?: Types.ObjectId;
@@ -39,6 +41,7 @@ const userSchema = new Schema<IUser>(
     failedLoginAttempts: { type: Number, default: 0 },
     lockUntil: Date,
     refreshTokenHash: { type: String, select: false },
+    toolsRefreshTokenHash: { type: String, select: false },
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -51,6 +54,7 @@ userSchema.set('toJSON', {
   transform: (_doc, ret: any) => {
     delete ret.passwordHash;
     delete ret.refreshTokenHash;
+    delete ret.toolsRefreshTokenHash;
     delete ret.passwordResetTokenHash;
     delete ret.passwordResetExpiresAt;
     return ret;
