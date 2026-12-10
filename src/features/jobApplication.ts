@@ -56,9 +56,11 @@ async function syncStudentPlacement(applicationId: string) {
   const app = await JobApplicationModel.findById(applicationId).populate(['student', 'company']);
   if (!app) return;
   const company = app.company as unknown as { name: string };
+  // `student` was populated above, so take its _id - String(doc) would be the whole document.
+  const studentId = String((app.student as unknown as { _id: unknown })._id);
 
   if (app.status === JobApplicationStatus.JOINED) {
-    const student = await updateStudent(app.student.toString(), {
+    const student = await updateStudent(studentId, {
       placementStatus: PlacementStatus.PLACED,
       currentCompany: company?.name,
       jobTitle: app.jobTitle,
@@ -78,7 +80,7 @@ async function syncStudentPlacement(applicationId: string) {
     app.status === JobApplicationStatus.SELECTED ||
     app.status === JobApplicationStatus.OFFER_RECEIVED
   ) {
-    await updateStudent(app.student.toString(), { placementStatus: PlacementStatus.INTERVIEWING });
+    await updateStudent(studentId, { placementStatus: PlacementStatus.INTERVIEWING });
   }
 }
 

@@ -29,6 +29,15 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     });
   }
 
+  // A malformed id in the URL (e.g. /students/not-an-id) is a client error, not a server fault.
+  if (typeof err === 'object' && err !== null && (err as { name?: string }).name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid identifier supplied',
+      code: 'BAD_REQUEST',
+    });
+  }
+
   logger.error(`${req.method} ${req.originalUrl} - Unhandled exception`, err);
   res.status(500).json({
     success: false,

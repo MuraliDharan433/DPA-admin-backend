@@ -26,6 +26,11 @@ function canSeeEnquiries(user: AuthenticatedUser): boolean {
   return user.roleName === 'OWNER' || user.permissions.includes(PERMISSIONS.ENQUIRIES_VIEW);
 }
 
+/** Aggregate numbers are still data: show each only to roles that may view that module. */
+function can(user: AuthenticatedUser, ...perms: string[]): boolean {
+  return user.roleName === 'OWNER' || perms.some((p) => (user.permissions as string[]).includes(p));
+}
+
 function monthsAgo(n: number): Date {
   const d = new Date();
   d.setMonth(d.getMonth() - n);
@@ -51,12 +56,12 @@ async function getStats(user: AuthenticatedUser) {
     newEnquiries,
     pendingFollowUps,
   ] = await Promise.all([
-    StudentModel.countDocuments(),
-    StudentModel.countDocuments({ trainingStatus: TrainingStatus.ACTIVE }),
-    CourseModel.countDocuments({ status: CourseStatus.ACTIVE }),
-    BatchModel.countDocuments({ status: BatchStatus.ACTIVE }),
-    StudentModel.countDocuments({ placementStatus: PlacementStatus.LOOKING_FOR_JOB }),
-    StudentModel.countDocuments({ placementStatus: PlacementStatus.PLACED }),
+    can(user, PERMISSIONS.STUDENTS_VIEW) ? StudentModel.countDocuments() : null,
+    can(user, PERMISSIONS.STUDENTS_VIEW) ? StudentModel.countDocuments({ trainingStatus: TrainingStatus.ACTIVE }) : null,
+    can(user, PERMISSIONS.COURSES_VIEW) ? CourseModel.countDocuments({ status: CourseStatus.ACTIVE }) : null,
+    can(user, PERMISSIONS.BATCHES_VIEW) ? BatchModel.countDocuments({ status: BatchStatus.ACTIVE }) : null,
+    can(user, PERMISSIONS.PLACEMENTS_VIEW) ? StudentModel.countDocuments({ placementStatus: PlacementStatus.LOOKING_FOR_JOB }) : null,
+    can(user, PERMISSIONS.PLACEMENTS_VIEW) ? StudentModel.countDocuments({ placementStatus: PlacementStatus.PLACED }) : null,
     enquiriesVisible ? EnquiryModel.countDocuments({ status: EnquiryStatus.NEW }) : null,
     enquiriesVisible ? FollowUpModel.countDocuments({ status: FollowUpStatus.PENDING }) : null,
   ]);
@@ -78,12 +83,12 @@ async function getCharts(user: AuthenticatedUser) {
   const since = monthsAgo(5);
 
   const [enrollmentTrend, courseWise, placementStats, enquiryConversion, monthlyEnquiries] = await Promise.all([
-    StudentModel.aggregate([
+    !can(user, PERMISSIONS.STUDENTS_VIEW) ? [] : StudentModel.aggregate([
       { $match: { createdAt: { $gte: since } } },
       { $group: { _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } }, count: { $sum: 1 } } },
       { $sort: { '_id.year': 1, '_id.month': 1 } },
     ]),
-    StudentModel.aggregate([
+    !can(user, PERMISSIONS.STUDENTS_VIEW) ? [] : StudentModel.aggregate([
       { $group: { _id: '$course', count: { $sum: 1 } } },
       { $lookup: { from: 'courses', localField: '_id', foreignField: '_id', as: 'course' } },
       { $unwind: { path: '$course', preserveNullAndEmptyArrays: true } },
@@ -91,7 +96,7 @@ async function getCharts(user: AuthenticatedUser) {
       { $sort: { count: -1 } },
       { $limit: 10 },
     ]),
-    StudentModel.aggregate([
+    !can(user, PERMISSIONS.PLACEMENTS_VIEW) ? [] : StudentModel.aggregate([
       { $group: { _id: '$placementStatus', count: { $sum: 1 } } },
       { $project: { _id: 0, status: '$_id', count: 1 } },
     ]),
@@ -123,17 +128,25 @@ async function getRecentActivity(user: AuthenticatedUser) {
   const enquiriesVisible = canSeeEnquiries(user);
 
   const [students, enquiries, resumes, placements, users] = await Promise.all([
-    StudentModel.find().sort({ createdAt: -1 }).limit(5).select('firstName lastName createdAt').lean(),
+    can(user, PERMISSIONS.STUDENTS_VIEW)
+      ? StudentModel.find().sort({ createdAt: -1 }).limit(5).select('firstName lastName createdAt').lean()
+      : [],
     enquiriesVisible
       ? EnquiryModel.find().sort({ createdAt: -1 }).limit(5).select('name createdAt').lean()
       : [],
-    ResumeModel.find().sort({ createdAt: -1 }).limit(5).populate('student', 'firstName lastName').lean(),
-    JobApplicationModel.find({ status: JobApplicationStatus.JOINED })
-      .sort({ updatedAt: -1 })
-      .limit(5)
-      .populate('student', 'firstName lastName')
-      .lean(),
-    UserModel.find().sort({ createdAt: -1 }).limit(5).select('firstName lastName createdAt').lean(),
+    can(user, PERMISSIONS.RESUMES_VIEW)
+      ? ResumeModel.find().sort({ createdAt: -1 }).limit(5).populate('student', 'firstName lastName').lean()
+      : [],
+    can(user, PERMISSIONS.PLACEMENTS_VIEW)
+      ? JobApplicationModel.find({ status: JobApplicationStatus.JOINED })
+          .sort({ updatedAt: -1 })
+          .limit(5)
+          .populate('student', 'firstName lastName')
+          .lean()
+      : [],
+    can(user, PERMISSIONS.USERS_VIEW)
+      ? UserModel.find().sort({ createdAt: -1 }).limit(5).select('firstName lastName createdAt').lean()
+      : [],
   ]);
 
   const events = [

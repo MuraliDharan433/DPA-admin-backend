@@ -14,7 +14,7 @@ import { AuditAction, BatchStatus } from '../constants/enums.constant';
 
 // ---------------------------------------------------------------- validation
 
-export const createBatchSchema = z.object({
+const batchFields = z.object({
   name: z.string().min(2).max(120),
   course: mongoIdSchema,
   trainer: mongoIdSchema.optional(),
@@ -25,7 +25,12 @@ export const createBatchSchema = z.object({
   status: z.nativeEnum(BatchStatus).optional(),
 });
 
-export const updateBatchSchema = createBatchSchema.partial();
+const endAfterStart = (b: { startDate?: Date; endDate?: Date }) =>
+  !b.startDate || !b.endDate || b.endDate >= b.startDate;
+const endAfterStartMessage = { message: 'End date cannot be before the start date', path: ['endDate'] };
+
+export const createBatchSchema = batchFields.refine(endAfterStart, endAfterStartMessage);
+export const updateBatchSchema = batchFields.partial().refine(endAfterStart, endAfterStartMessage);
 
 export const queryBatchSchema = z.object({
   status: z.nativeEnum(BatchStatus).optional(),
