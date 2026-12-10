@@ -297,6 +297,7 @@ router.get(
   '/:id/follow-ups',
   requirePermissions(PERMISSIONS.ENQUIRIES_VIEW),
   asyncHandler(async (req, res) => {
+    await getScopedEnquiryOrFail(req.params.id, req.user!);
     const followUps = await FollowUpModel.find({ enquiry: req.params.id })
       .populate('assignedUser')
       .sort({ followUpDate: -1 });
@@ -309,6 +310,7 @@ router.post(
   requirePermissions(PERMISSIONS.ENQUIRIES_EDIT),
   validate(createFollowUpSchema),
   asyncHandler(async (req, res) => {
+    await getScopedEnquiryOrFail(req.params.id, req.user!);
     const followUp = await FollowUpModel.create({
       ...req.body,
       enquiry: new Types.ObjectId(req.params.id),
@@ -373,6 +375,7 @@ followUpRouter.patch(
   asyncHandler(async (req, res) => {
     const followUp = await FollowUpModel.findById(req.params.id);
     if (!followUp) throw ApiError.notFound('Follow-up not found');
+    await getScopedEnquiryOrFail(followUp.enquiry.toString(), req.user!);
 
     Object.assign(followUp, req.body);
     await followUp.save();
@@ -390,6 +393,7 @@ followUpRouter.delete(
   asyncHandler(async (req, res) => {
     const followUp = await FollowUpModel.findById(req.params.id);
     if (!followUp) throw ApiError.notFound('Follow-up not found');
+    await getScopedEnquiryOrFail(followUp.enquiry.toString(), req.user!);
     await FollowUpModel.deleteOne({ _id: req.params.id });
     return ok(res, 'Follow-up deleted successfully', null);
   }),

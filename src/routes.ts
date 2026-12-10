@@ -27,6 +27,9 @@ router.use('/permissions', permissionRoutes);
 router.use('/courses', courseRoutes);
 router.use('/batches', batchRoutes);
 router.use('/students', studentRoutes);
+// Must stay ABOVE the root-mounted routers below: they call router.use(requireAuth), which would
+// otherwise answer 401 for anonymous visitors posting the website enquiry form.
+router.use('/public/enquiries', publicEnquiryRouter);
 // Resumes and mock sessions own nested paths (students/:studentId/... and /resumes/:id,
 // /mock-sessions/:id), so they mount at the root rather than under a single prefix.
 router.use('/', resumeRoutes);
@@ -36,7 +39,6 @@ router.use('/applications', jobApplicationRoutes);
 router.use('/interviews', interviewRoutes);
 router.use('/enquiries', enquiryRoutes);
 router.use('/follow-ups', followUpRouter);
-router.use('/public/enquiries', publicEnquiryRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/audit-logs', auditLogRoutes);

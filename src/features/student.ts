@@ -78,6 +78,10 @@ export const queryStudentSchema = z.object({
   placementStatus: z.nativeEnum(PlacementStatus).optional(),
   course: mongoIdSchema.optional(),
   batch: mongoIdSchema.optional(),
+  studentType: z.nativeEnum(StudentType).optional(),
+  /** Years-of-experience range (inclusive). Either bound implies an experienced candidate. */
+  minExperience: z.coerce.number().min(0).max(60).optional(),
+  maxExperience: z.coerce.number().min(0).max(60).optional(),
 });
 
 export const addNoteSchema = z.object({ text: z.string().min(1).max(2000) });
@@ -188,10 +192,20 @@ router.get(
       placementStatus?: string;
       course?: string;
       batch?: string;
+      studentType?: string;
+      minExperience?: number;
+      maxExperience?: number;
     };
     const filter: Record<string, unknown> = {
       ...buildSearchFilter(query.search, ['firstName', 'lastName', 'email', 'mobile', 'studentId']),
     };
+    if (query.studentType) filter.studentType = query.studentType;
+    if (query.minExperience !== undefined || query.maxExperience !== undefined) {
+      const range: Record<string, number> = {};
+      if (query.minExperience !== undefined) range.$gte = query.minExperience;
+      if (query.maxExperience !== undefined) range.$lte = query.maxExperience;
+      filter.totalYearsExperience = range;
+    }
     if (query.trainingStatus) filter.trainingStatus = query.trainingStatus;
     if (query.placementStatus) filter.placementStatus = query.placementStatus;
     if (query.course) filter.course = query.course;
